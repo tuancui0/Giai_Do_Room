@@ -10,25 +10,6 @@ export const INTRO_LINES: string[] = [
   '“Your memories are the reason you cannot leave.”',
 ];
 
-export interface Recipe { a: string; b: string; result: string; message: string }
-export const RECIPES: Recipe[] = [
-  { a: 'photo-a', b: 'photo-b', result: 'photo', message: 'The torn edges meet. A girl in a paper crown, and behind her a man in a grey coat, smiling at someone off-camera. On the back: “N. — 17.”' },
-];
-
-/** Evidence Board threads: a pair of clue ids that, linked together, produce an insight. */
-export interface Thread { a: string; b: string; title: string; insight: string }
-export const THREADS: Thread[] = [
-  { a: 'coat-tag', b: 'c-wallet', title: 'One name', insight: 'The coat in her room and the licence in the office carry the same name: E. Ward. Elias Ward.' },
-  { a: 'd3', b: 'c-elec', title: 'A comfortable lie', insight: 'The diary says an electrician fixed the panel. The electrician says they never touched it. Someone told Nora what she wanted to hear.' },
-  { a: 'c-receipt', b: 'c-inspect', title: 'Against advice', insight: 'The inspection said never to fuse above rating. The day before the electrician came, E. Ward bought a 30 A fuse anyway.' },
-  { a: 'c-voice', b: 'c-tape-b', title: 'The voice', insight: 'The voice in the speakers and the voice on side B are the same voice. Yours. You told yourself to forget.' },
-  { a: 'c-feeds', b: 'coat-tag', title: 'The watcher', insight: 'The figure on every camera wears the grey coat from her room. Nobody was watching you. You were watching.' },
-  { a: 'c-inspect', b: 'c-rules', title: 'The failing breaker', insight: 'The plaque’s “failing one” is breaker 3 from the inspection report. You knew exactly which part of the house was dying.' },
-  { a: 'diary-last', b: 'c-stairs', title: 'Upstairs, downstairs', insight: 'She went to her door when the alarm went off. You were eleven steps below the floor of her room.' },
-];
-
-export const THREADS_FOR_RELEASE = 4;
-
 export interface EndingDef { id: EndingId; title: string; tag: string; body: string[] }
 export const ENDINGS: Record<EndingId, EndingDef> = {
   denial: {
@@ -59,8 +40,8 @@ export const ENDINGS: Record<EndingId, EndingDef> = {
       '“You weren’t careless,” she wrote. “You were tired, and proud, and trying to keep us from losing the house.”',
       'It is not forgiveness from her. She cannot give you that any more. It is permission to give it to yourself.',
       'You open the door. Daylight. A hospital window. Your own name, said out loud for the first time in months.',
-      'In the weeks after, you sleep without the voice. When you think of the house, you think of a girl on the stairs, counting — 2, 6, 12, 20, 30 —',
-      '— and this time you finish it for her. 42. 56.',
+      'In the weeks after, you sleep without the voice. When you think of the house, you think of a girl in a paper crown, leaning over a cake —',
+      '— and this time you are there when she blows the candles out.',
     ],
   },
 };

@@ -4,19 +4,17 @@ import { check } from './conditions';
 import { ROOMS, ROOM_ORDER } from './data/rooms';
 import { PUZZLES } from './data/puzzles';
 import { CLUES, LETTER_IDS } from './data/clues';
-import { RECIPES, THREADS, THREADS_FOR_RELEASE } from './data/story';
 import { ITEMS } from './data/items';
 import { checkPuzzle, type CheckResult } from './logic';
 import { audio } from './audio';
 import { applyLanguage, detectLang, t, type Lang } from './i18n';
 
 export type Screen = 'menu' | 'intro' | 'game' | 'ending';
-export type Overlay = null | 'inventory' | 'journal' | 'board' | 'map' | 'pause' | 'settings' | 'credits';
+export type Overlay = null | 'inventory' | 'journal' | 'map' | 'pause' | 'settings' | 'credits';
 
 interface Progress extends CondState {
   room: RoomId;
   hints: Record<string, number>;
-  threads: string[];
   attempts: Record<string, number>;
   endings: EndingId[];
   playMs: number;
@@ -55,8 +53,6 @@ interface State extends Progress {
   submitPuzzle(id: string, answer: unknown): CheckResult;
   takeHint(id: string): void;
   showDoc(id: string | null): void;
-  combine(a: string, b: string): boolean;
-  linkThread(a: string, b: string): 'new' | 'known' | 'none';
   setDecision(v: boolean): void;
   finish(e: EndingId): void;
   notify(text: string, tone?: Toast['tone']): void;
@@ -69,7 +65,7 @@ const ENDINGS_KEY = 'silent-room/endings/v1';
 
 const freshProgress = (): Progress => ({
   room: 'r1', solved: {}, items: [], clues: [], flags: {}, visits: {},
-  hints: {}, threads: [], attempts: {}, endings: readEndings(), playMs: 0,
+  hints: {}, attempts: {}, endings: readEndings(), playMs: 0,
 });
 
 function readJSON<T>(key: string): T | null {
@@ -103,7 +99,6 @@ function sanitize(raw: any): Progress | null {
   p.visits = rec(raw.visits);
   p.hints = rec(raw.hints);
   p.attempts = rec(raw.attempts);
-  p.threads = arr(raw.threads);
   p.playMs = typeof raw.playMs === 'number' ? raw.playMs : 0;
   const room = ROOM_ORDER.includes(raw.room) ? (raw.room as RoomId) : 'r1';
   p.room = check(ROOMS[room].unlock, p) ? room : 'r1';
@@ -268,27 +263,6 @@ export const useGame = create<State>((set, get) => {
 
     showDoc(id) { set({ doc: id }); },
 
-    combine(a, b) {
-      const r = RECIPES.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-      if (!r) { audio.sfx('thud'); get().notify(t('toast.noCombine')); return false; }
-      const items = get().items.filter((i) => i !== a && i !== b);
-      items.push(r.result);
-      set({ items });
-      audio.sfx('success');
-      get().notify(r.message);
-      return true;
-    },
-
-    linkThread(a, b) {
-      const t = THREADS.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
-      if (!t) { audio.sfx('thud'); return 'none'; }
-      const key = [t.a, t.b].sort().join('|');
-      if (get().threads.includes(key)) return 'known';
-      set({ threads: [...get().threads, key] });
-      audio.sfx('whisper');
-      return 'new';
-    },
-
     setDecision(v) { set({ decision: v }); },
 
     finish(e) {
@@ -319,7 +293,7 @@ function snapshot(): Record<string, unknown> {
   const playMs = s.playMs + (Date.now() - s.sessionStart);
   return {
     v: 1, room: s.room, solved: s.solved, items: s.items, clues: s.clues, flags: s.flags,
-    visits: s.visits, hints: s.hints, threads: s.threads, attempts: s.attempts, playMs, savedAt: Date.now(),
+    visits: s.visits, hints: s.hints, attempts: s.attempts, playMs, savedAt: Date.now(),
   };
 }
 
@@ -342,7 +316,7 @@ useGame.subscribe((s, prev) => {
   // Autosave whenever meaningful progress changes (debounced).
   if (
     s.solved !== prev.solved || s.items !== prev.items || s.clues !== prev.clues ||
-    s.flags !== prev.flags || s.room !== prev.room || s.threads !== prev.threads || s.hints !== prev.hints
+    s.flags !== prev.flags || s.room !== prev.room || s.hints !== prev.hints
   ) {
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(saveNow, 250);
@@ -354,5 +328,5 @@ audio.setVolume(useGame.getState().settings.volume, useGame.getState().settings.
 /* ─────────── Derived helpers ─────────── */
 
 export const selectCond = (s: State): CondState => condState(s);
-export const canRelease = (s: Pick<State, 'clues' | 'threads'>) =>
-  LETTER_IDS.every((l) => s.clues.includes(l)) && s.threads.length >= THREADS_FOR_RELEASE;
+/** The third ending needs all four hidden pieces of Nora’s letter. */
+export const canRelease = (s: Pick<State, 'clues'>) => LETTER_IDS.every((l) => s.clues.includes(l));

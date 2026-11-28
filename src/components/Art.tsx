@@ -336,10 +336,30 @@ function Glyph({ kind, v }: { kind: ArtKind; v: ArtVariant }) {
       );
     case 'chair':
       return <path d="M20 10 V90 M20 50 H80 V90" {...S} />;
+    case 'crates':
+      return (
+        <g>
+          {[[4, 52, 44, 44], [52, 52, 44, 44], [26, 10, 44, 42]].map(([x, y, w, h], i) => (
+            <g key={i} transform={v.on ? `translate(${i === 2 ? 0 : (i ? 4 : -4)} 0)` : undefined}>
+              <rect x={x} y={y} width={w} height={h} {...Mass} />
+              <path d={`M${x} ${y} L${x + w} ${y + h} M${x + w} ${y} L${x} ${y + h}`} {...S} strokeOpacity=".35" />
+            </g>
+          ))}
+        </g>
+      );
+    case 'maze':
+      return (
+        <g>
+          <rect x="4" y="4" width="92" height="92" {...Mass} />
+          <path d="M4 30 H40 M60 4 V40 M30 60 H96 M30 60 V96 M70 75 V96" {...S} strokeOpacity=".6" />
+          <circle cx="78" cy="18" r="6" fill="#000" stroke={RED} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+          <circle cx={v.on ? 78 : 18} cy={v.on ? 18 : 80} r="5" fill="currentColor" fillOpacity=".7" />
+        </g>
+      );
   }
 }
 
-const NONE_RATIO: ArtKind[] = ['door', 'bed', 'desk', 'table', 'monitors', 'board', 'stairs', 'plaque', 'camera', 'cabinet', 'window', 'levers', 'panel', 'mixer', 'reel', 'terminal', 'heater', 'fusebox', 'mirror', 'coat', 'drawer'];
+const NONE_RATIO: ArtKind[] = ['door', 'bed', 'desk', 'table', 'monitors', 'board', 'stairs', 'plaque', 'camera', 'cabinet', 'window', 'levers', 'panel', 'mixer', 'reel', 'terminal', 'heater', 'fusebox', 'mirror', 'coat', 'drawer', 'crates', 'maze'];
 
 export const Art = memo(function Art({ kind, v = {} }: { kind: ArtKind; v?: ArtVariant }) {
   return (

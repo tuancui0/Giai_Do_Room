@@ -1,31 +1,25 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
-import { t } from '../../game/i18n';
 import { AnimatePresence, motion, useAnimationControls } from 'framer-motion';
+import { t } from '../../game/i18n';
 import { useGame } from '../../game/store';
 import { PUZZLES } from '../../game/data/puzzles';
 import type { PuzzleDef, PuzzleType } from '../../game/types';
 import type { CheckResult } from '../../game/logic';
 import { Modal } from '../Modal';
-import { ClockPuzzle } from './ClockPuzzle';
-import { OrderPuzzle } from './OrderPuzzle';
-import { CodePuzzle } from './CodePuzzle';
-import { CipherPuzzle } from './CipherPuzzle';
-import { SelectPuzzle } from './SelectPuzzle';
-import { TonesPuzzle } from './TonesPuzzle';
-import { TextPuzzle } from './TextPuzzle';
-import { SwitchesPuzzle } from './SwitchesPuzzle';
-import { FusesPuzzle } from './FusesPuzzle';
-import { LeversPuzzle } from './LeversPuzzle';
+import { TimingPuzzle, SlidingPuzzle, RingsPuzzle, PerspectivePuzzle } from './SpatialPuzzles';
+import { JigsawPuzzle, ShadowPuzzle, MirrorsPuzzle, LightsPuzzle } from './ViewPuzzles';
+import { StealthPuzzle, PipesPuzzle, PushPuzzle, IcePuzzle, GravityPuzzle } from './ActionPuzzles';
 
 export interface PuzzleProps {
   def: PuzzleDef;
+  /** Submit the puzzle state. A failing submission counts as an attempt (for hints) and shows feedback. */
   submit: (answer: unknown) => CheckResult;
 }
 
 const COMPONENTS: Record<PuzzleType, ComponentType<PuzzleProps>> = {
-  clock: ClockPuzzle, order: OrderPuzzle, memories: OrderPuzzle, code: CodePuzzle, cameras: CodePuzzle,
-  cipher: CipherPuzzle, select: SelectPuzzle, tones: TonesPuzzle, text: TextPuzzle,
-  switches: SwitchesPuzzle, fuses: FusesPuzzle, levers: LeversPuzzle,
+  timing: TimingPuzzle, sliding: SlidingPuzzle, rings: RingsPuzzle, perspective: PerspectivePuzzle,
+  jigsaw: JigsawPuzzle, shadow: ShadowPuzzle, mirrors: MirrorsPuzzle, lights: LightsPuzzle,
+  stealth: StealthPuzzle, pipes: PipesPuzzle, push: PushPuzzle, ice: IcePuzzle, gravity: GravityPuzzle,
 };
 
 /** Hints unlock only when the player is genuinely stuck: time spent or failed attempts. */
@@ -49,26 +43,25 @@ function PuzzleWindow({ id }: { id: string }) {
 
   const [revealed, setRevealed] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [shakeKey, setShakeKey] = useState(0);
+  const [fbKey, setFbKey] = useState(0);
   const [secs, setSecs] = useState(0);
-  const sessionTries = useRef(0);
+  const tries = useRef(0);
   const shake = useAnimationControls();
 
   useEffect(() => {
-    const t = window.setInterval(() => setSecs((x) => x + 1), 1000);
-    return () => window.clearInterval(t);
+    const timer = window.setInterval(() => setSecs((x) => x + 1), 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   const submit = useCallback((answer: unknown) => {
     const res = submitToStore(id, answer);
     if (res.ok) {
       setFeedback(null);
-      window.setTimeout(() => setRevealed(true), 650);
+      window.setTimeout(() => setRevealed(true), 500);
     } else {
-      sessionTries.current += 1;
-      setFeedback(res.nudge ?? def.wrong[(sessionTries.current - 1) % def.wrong.length]);
-      setShakeKey((k) => k + 1);
-      // Shake without remounting, so the player's partial work (wheel, fuses, switches) survives.
+      tries.current += 1;
+      if (def.wrong.length) setFeedback(def.wrong[(tries.current - 1) % def.wrong.length]);
+      setFbKey((k) => k + 1);
       void shake.start({ x: [0, -6, 6, -6, 6, 0], transition: { duration: 0.4 } });
     }
     return res;
@@ -91,12 +84,8 @@ function PuzzleWindow({ id }: { id: string }) {
     <Modal title={def.title} kicker={def.kind} onClose={() => close(null)} wide z={50}
       footer={!revealed && (
         <div className="flex flex-wrap items-center gap-2 justify-between">
-          <div className="flex gap-2">
-            <button className="btn btn-ghost !px-3" onClick={() => pushOverlay('journal')}>{t('hud.journal')}</button>
-            <button className="btn btn-ghost !px-3" onClick={() => pushOverlay('board')}>{t('hud.board')}</button>
-          </div>
-          <button className="btn !px-3" disabled={!gateOpen} onClick={() => takeHint(id)}
-            title={t('puzzle.hintTitle')}>
+          <button className="btn btn-ghost !px-3" onClick={() => pushOverlay('journal')}>{t('hud.journal')}</button>
+          <button className="btn !px-3" disabled={!gateOpen} onClick={() => takeHint(id)} title={t('puzzle.hintTitle')}>
             {hintLevel >= 3 ? t('puzzle.noHints') : gateOpen ? t('puzzle.hint', { n: hintLevel + 1 }) : t('puzzle.hintWait', { n: hintLevel + 1, s: wait })}
           </button>
         </div>
@@ -112,14 +101,24 @@ function PuzzleWindow({ id }: { id: string }) {
           </motion.div>
         ) : (
           <motion.div key="puzzle" exit={{ opacity: 0 }}>
-            <p className="serif text-[1.1rem] leading-relaxed text-bone/90 mb-5">{def.prompt}</p>
+            {/* Goal + controls, always visible: nobody should have to guess how a puzzle works. */}
+            <div className="grid sm:grid-cols-2 gap-2 mb-4">
+              <div className="border-l-2 border-ember pl-3">
+                <div className="label !text-[9px]">{t('puzzle.goal')}</div>
+                <p className="text-[13px] text-frost leading-snug">{def.prompt}</p>
+              </div>
+              <div className="border-l-2 border-white/20 pl-3">
+                <div className="label !text-[9px]">{t('puzzle.controls')}</div>
+                <p className="text-[12px] text-bone/80 leading-snug">{def.controls}</p>
+              </div>
+            </div>
             <motion.div animate={shake}>
               <Comp def={def} submit={submit} />
             </motion.div>
-            <div className="min-h-[2.5rem] mt-4" aria-live="polite">
+            <div className="min-h-[2rem] mt-3" aria-live="polite">
               <AnimatePresence mode="wait">
                 {feedback && (
-                  <motion.p key={feedback + shakeKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                  <motion.p key={fbKey} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                     className="serif italic text-[1.05rem] text-[#d9a9ad]">
                     {feedback}
                   </motion.p>
@@ -127,7 +126,7 @@ function PuzzleWindow({ id }: { id: string }) {
               </AnimatePresence>
             </div>
             {hintLevel > 0 && (
-              <ol className="mt-2 space-y-2 border-t border-white/5 pt-3">
+              <ol className="mt-1 space-y-2 border-t border-white/5 pt-3">
                 {def.hints.slice(0, hintLevel).map((h, i) => (
                   <li key={i} className="text-[12px] text-bone/80"><span className="text-dim mr-2">{t('puzzle.hintLabel', { n: i + 1 })}</span>{h}</li>
                 ))}

@@ -3,7 +3,6 @@ import { t } from '../game/i18n';
 import { motion } from 'framer-motion';
 import { useGame, canRelease } from '../game/store';
 import { LETTER_IDS } from '../game/data/clues';
-import { THREADS_FOR_RELEASE } from '../game/data/story';
 import { Modal } from './Modal';
 
 export function Decision() {
@@ -11,12 +10,11 @@ export function Decision() {
   const setOpen = useGame((g) => g.setDecision);
   const finish = useGame((g) => g.finish);
   const clues = useGame((g) => g.clues);
-  const threads = useGame((g) => g.threads);
   const [confirm, setConfirm] = useState<null | 'denial' | 'acceptance' | 'release'>(null);
   if (!open) return null;
 
   const letters = LETTER_IDS.filter((l) => clues.includes(l)).length;
-  const release = canRelease({ clues, threads });
+  const release = canRelease({ clues });
 
   const options = [
     { id: 'denial' as const, label: t('decision.denial'), sub: t('decision.denialSub'), enabled: true },
@@ -25,7 +23,7 @@ export function Decision() {
       id: 'release' as const, label: t('decision.release'),
       sub: release
         ? t('decision.releaseSub')
-        : t('decision.releaseLocked', { l: letters, t: Math.min(threads.length, THREADS_FOR_RELEASE), need: THREADS_FOR_RELEASE }),
+        : t('decision.releaseLocked', { l: letters }),
       enabled: release,
     },
   ];

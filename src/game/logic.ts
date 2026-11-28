@@ -1,67 +1,34 @@
 import type { PuzzleDef } from './types';
-import { foldAccents } from './i18n/fold';
+import * as M from './mechanics';
 
-export interface CheckResult { ok: boolean; nudge?: string }
+export interface CheckResult { ok: boolean }
 
-export const normText = (s: string) =>
-  foldAccents(s).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-
-const sameArray = <T,>(a: T[], b: T[]) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-/** Key used to look up a puzzle's `nudges` map for a given wrong answer. */
-function nudgeKey(def: PuzzleDef, answer: any): string | null {
-  switch (def.type) {
-    case 'clock': return `${answer.h}:${answer.m}`;
-    case 'code': case 'cameras': return String(answer);
-    case 'cipher': case 'text': return normText(String(answer));
-    case 'fuses': return Object.values(answer as Record<string, number | null>).includes(30) ? 'has30' : null;
-    default: return null;
-  }
-}
-
+/**
+ * Validates a submitted puzzle state with the same pure mechanics the UI uses.
+ * Action puzzles submit their move list and are replayed from the start, so a
+ * tampered or stale state can never unlock progress.
+ */
 export function checkPuzzle(def: PuzzleDef, answer: any): CheckResult {
+  const c = def.config;
   let ok = false;
-  switch (def.type) {
-    case 'clock':
-      ok = answer.h === def.solution.h && answer.m === def.solution.m;
-      break;
-    case 'order': case 'memories': case 'levers':
-      ok = sameArray(answer as string[], def.solution as string[]);
-      break;
-    case 'tones':
-      ok = sameArray(answer as number[], def.solution as number[]);
-      break;
-    case 'switches':
-      ok = sameArray(answer as boolean[], def.solution as boolean[]);
-      break;
-    case 'code': case 'cameras':
-      ok = (def.solution as string[]).includes(String(answer));
-      break;
-    case 'cipher':
-    case 'text':
-      ok = (def.solution as string[]).map(normText).includes(normText(String(answer)));
-      break;
-    case 'select': {
-      const a = [...(answer as string[])].sort();
-      const s = [...(def.solution as string[])].sort();
-      ok = sameArray(a, s);
-      break;
+  try {
+    switch (def.type) {
+      case 'timing': ok = M.timingWin(c, answer); break;
+      case 'sliding': ok = Array.isArray(answer) && answer.length === c.size * c.size && M.slidingWin(answer); break;
+      case 'rings': ok = Array.isArray(answer) && answer.length === c.start.length && M.ringsWin(answer); break;
+      case 'perspective': ok = M.perspWin(c, answer); break;
+      case 'jigsaw': ok = M.jigsawWin(c, answer); break;
+      case 'shadow': ok = M.shadowWin(c, answer); break;
+      case 'mirrors': ok = M.mirrorsWin(c, answer); break;
+      case 'lights': ok = Array.isArray(answer) && answer.length === c.w * c.h && M.lightsWin(answer); break;
+      case 'stealth': ok = M.stealthReplay(c, answer).won; break;
+      case 'pipes': ok = M.pipesWin(c, answer); break;
+      case 'push': ok = M.pushWin(c, M.pushReplay(c, answer)); break;
+      case 'ice': ok = M.iceReplay(c, answer).won; break;
+      case 'gravity': ok = M.gravityReplay(c, answer).won; break;
     }
-    case 'fuses': {
-      const sol = def.solution as Record<string, number>;
-      ok = Object.keys(sol).every((k) => answer[k] === sol[k]);
-      break;
-    }
+  } catch {
+    ok = false;
   }
-  if (ok) return { ok };
-  const key = nudgeKey(def, answer);
-  return { ok, nudge: key && def.nudges ? def.nudges[key] : undefined };
-}
-
-/** Panel rules for puzzle p10 (used by the verifier to prove uniqueness). */
-export function panelRulesHold(on: boolean[], stairs = 11): boolean {
-  const [b1, b2, b3, b4, b5, b6] = on;
-  const count = on.filter(Boolean).length;
-  const sum = on.reduce((acc, v, i) => acc + (v ? i + 1 : 0), 0);
-  return !b3 && count === 3 && !(b1 && b2) && (!b4 || b5) && (!b6 || !b1) && sum === stairs;
+  return { ok };
 }

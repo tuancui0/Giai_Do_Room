@@ -12,11 +12,10 @@ import { Decision } from './Decision';
 import { PuzzleHost } from './puzzles/PuzzleHost';
 import { Inventory } from './overlays/Inventory';
 import { Journal } from './overlays/Journal';
-import { Board } from './overlays/Board';
 import { MapView } from './overlays/MapView';
 import { PauseMenu, SettingsPanel, Credits } from './overlays/System';
 
-const KEYS: Record<string, Exclude<Overlay, null>> = { i: 'inventory', j: 'journal', b: 'board', m: 'map' };
+const KEYS: Record<string, Exclude<Overlay, null>> = { i: 'inventory', j: 'journal', m: 'map' };
 
 function OverlayLayer() {
   const overlay = useGame((g) => g.overlay);
@@ -25,7 +24,6 @@ function OverlayLayer() {
     <AnimatePresence>
       {overlay === 'inventory' && <Inventory key="inv" onClose={pop} />}
       {overlay === 'journal' && <Journal key="jr" onClose={pop} />}
-      {overlay === 'board' && <Board key="bd" onClose={pop} />}
       {overlay === 'map' && <MapView key="map" onClose={pop} />}
       {overlay === 'pause' && <PauseMenu key="pause" onClose={pop} />}
       {overlay === 'settings' && <SettingsPanel key="set" onClose={pop} />}

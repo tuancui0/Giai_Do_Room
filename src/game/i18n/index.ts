@@ -8,7 +8,7 @@ import { ITEMS } from '../data/items';
 import { CLUES } from '../data/clues';
 import { PUZZLES } from '../data/puzzles';
 import { ROOMS } from '../data/rooms';
-import { INTRO_LINES, RECIPES, THREADS, ENDINGS, CREDITS } from '../data/story';
+import { INTRO_LINES, ENDINGS, CREDITS } from '../data/story';
 import { UI, type UiKey } from './ui';
 import { VI } from './vi';
 
@@ -18,7 +18,7 @@ export const LANGS: { id: Lang; label: string }[] = [
   { id: 'vi', label: 'Tiếng Việt' },
 ];
 
-const targets = { items: ITEMS, clues: CLUES, puzzles: PUZZLES, rooms: ROOMS, intro: INTRO_LINES, recipes: RECIPES, threads: THREADS, endings: ENDINGS, credits: CREDITS };
+const targets = { items: ITEMS, clues: CLUES, puzzles: PUZZLES, rooms: ROOMS, intro: INTRO_LINES, endings: ENDINGS, credits: CREDITS };
 type Targets = typeof targets;
 
 // JSON snapshot of the English data (functions such as room.dark are not touched).
@@ -73,8 +73,6 @@ export function applyLanguage(lang: Lang) {
     deepMerge(PUZZLES, VI.puzzles);
     for (const [id, p] of Object.entries(VI.rooms)) deepMerge((ROOMS as any)[id], roomPatch(id, p));
     deepMerge(INTRO_LINES, VI.intro);
-    deepMerge(RECIPES, VI.recipes);
-    deepMerge(THREADS, VI.threads);
     deepMerge(ENDINGS, VI.endings);
     deepMerge(CREDITS, VI.credits);
   }

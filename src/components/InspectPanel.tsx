@@ -59,7 +59,7 @@ export function InspectPanel() {
           <div className="label mb-2">{t('inspect.useItem')}</div>
           <div className="flex flex-wrap gap-2">
             {s.items.map((it) => (
-              <button key={it} className="btn !text-[11px] !tracking-[.1em] !normal-case" onClick={() => useItem(h.id, it)}>
+              <button key={it} className={`btn !text-[11px] !tracking-[.1em] !normal-case ${h.uses?.[it] && !s.flags[`done:${h.uses[it].id}`] && check(h.uses[it].when, s) ? 'btn-red' : ''}`} onClick={() => useItem(h.id, it)}>
                 {ITEMS[it].name}
               </button>
             ))}

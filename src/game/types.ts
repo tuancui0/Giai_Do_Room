@@ -39,7 +39,7 @@ export type ArtKind =
   | 'desk' | 'letter' | 'cabinet' | 'board' | 'safe' | 'lamp' | 'folder'
   | 'monitors' | 'camera' | 'reel' | 'terminal' | 'mirror' | 'mixer'
   | 'panel' | 'fusebox' | 'levers' | 'heater' | 'stairs' | 'plaque'
-  | 'table' | 'chair';
+  | 'table' | 'chair' | 'crates' | 'maze';
 
 export interface Hotspot {
   id: string;
@@ -76,8 +76,8 @@ export interface RoomDef {
 }
 
 export type PuzzleType =
-  | 'clock' | 'order' | 'code' | 'cipher' | 'select' | 'tones' | 'cameras'
-  | 'text' | 'switches' | 'fuses' | 'levers' | 'memories';
+  | 'timing' | 'sliding' | 'rings' | 'perspective' | 'jigsaw' | 'shadow'
+  | 'mirrors' | 'lights' | 'stealth' | 'pipes' | 'push' | 'ice' | 'gravity';
 
 export interface PuzzleDef {
   id: string;
@@ -85,11 +85,14 @@ export interface PuzzleDef {
   title: string;
   kind: string; // display category
   type: PuzzleType;
+  /** The goal, in one line. */
   prompt: string;
+  /** How to operate the puzzle, in one line. */
+  controls: string;
   config: any;
+  /** Unused for self-checking puzzles (the mechanics module decides). */
   solution: any;
-  /** Normalised answers that earn a specific (non-revealing) nudge. */
-  nudges?: Record<string, string>;
+  /** Shown when an attempt fails (being seen, missing a mark…). */
   wrong: string[];
   hints: [string, string, string];
   onSolve: Effect;
